@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct User {
     id: u32,
@@ -7,6 +8,7 @@ struct User {
     spending_limit_daily: Option<f64>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 pub struct Project {
     user_ids: Vec<u32>,
@@ -43,6 +45,7 @@ enum ProviderId {
     GoogleVertex,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct ProviderConfig {
     name: String,
@@ -52,6 +55,7 @@ struct ProviderConfig {
     credentials_env: String,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 pub struct Config {
     projects: Vec<Project>,
@@ -78,13 +82,9 @@ impl Config {
 }
 
 impl ApiKey {
-    pub fn allows(&self, key: &ApiKey, provider: &str) -> bool {
-        key.providers.iter().any(|p| p == provider)
+    pub fn allows(&self, provider: &str) -> bool {
+        self.providers.iter().any(|p| p == provider)
     }
-}
-
-fn find_in<'a>(keys: &'a [ApiKey], key: &str) -> Option<&'a ApiKey> {
-    keys.iter().find(|k| k.key == key)
 }
 
 #[cfg(test)]
@@ -183,9 +183,9 @@ mod tests {
     fn test_allows() {
         let cfg = Config::load("config.example.toml");
         let k = cfg.find_key("sk-gw-test-abc123").unwrap();
-        let anthropic_allowed = k.allows(k, "anthropic");
+        let anthropic_allowed = k.allows("anthropic");
         assert!(anthropic_allowed);
-        let openai_allowed = k.allows(k, "openai");
+        let openai_allowed = k.allows("openai");
         assert!(!openai_allowed);
     }
 

@@ -13,6 +13,7 @@ fn main() {
         println!("unknown key");
         return;
     };
+
     let Some(project) = cfg.project_for(key) else {
         println!("key #{} points at a missing project", key.id);
         return;
