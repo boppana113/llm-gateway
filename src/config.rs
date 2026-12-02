@@ -1,5 +1,13 @@
 use serde::Deserialize;
 
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("can't read config file")]
+    Read(#[from] std::io::Error),
+    #[error("invalid config")]
+    Parse(#[from] toml::de::Error),
+}
+
 #[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct User {
@@ -65,12 +73,14 @@ pub struct Config {
 } // top level config for the entire gateway
 
 impl Config {
-    pub fn from_toml(s: &str) -> Config {
-        toml::from_str(s).expect("bad config")
+    pub fn from_toml(s: &str) -> Result<Config, ConfigError> {
+        let a = toml::from_str(s)?;
+        Ok(a)
     }
-    pub fn load(path: &str) -> Config {
-        let s = std::fs::read_to_string(path).expect("bad file");
-        Config::from_toml(&s)
+    pub fn load(path: &str) -> Result<Config, ConfigError> {
+        let s = std::fs::read_to_string(path)?;
+        let c = Config::from_toml(&s)?;
+        Ok(c)
     }
     pub fn find_key(&self, key: &str) -> Option<&ApiKey> {
         self.api_keys.iter().find(|k| k.key == key)
@@ -141,7 +151,7 @@ mod tests {
     }
     #[test]
     fn parses_toml() {
-        let cfg = Config::load("config.example.toml");
+        let cfg = Config::load("config.example.toml").unwrap();
 
         // one assert per section, e.g.
         assert_eq!(cfg.users[1].name, "tracy");
@@ -151,7 +161,7 @@ mod tests {
     }
     #[test]
     fn find_key() {
-        let cfg = Config::load("config.example.toml");
+        let cfg = Config::load("config.example.toml").unwrap();
         let a = cfg.find_key("sk-gw-test-abc123").unwrap();
         assert_eq!(a.id, 0);
         assert!(cfg.find_key("sk-gw-nope").is_none());
@@ -159,7 +169,7 @@ mod tests {
 
     #[test]
     fn borrow_ends_before_push() {
-        let mut cfg = Config::load("config.example.toml");
+        let mut cfg = Config::load("config.example.toml").unwrap();
         let k = cfg.find_key("sk-gw-test-abc123").unwrap();
         assert_eq!(k.id, 0);
         let b_key = ApiKey {
@@ -173,7 +183,7 @@ mod tests {
     }
     #[test]
     fn test_project_for() {
-        let cfg = Config::load("config.example.toml");
+        let cfg = Config::load("config.example.toml").unwrap();
         let k = cfg.find_key("sk-gw-test-abc123").unwrap();
         let p = cfg.project_for(k).unwrap();
         assert_eq!(p.id, 0);
@@ -181,7 +191,7 @@ mod tests {
 
     #[test]
     fn test_allows() {
-        let cfg = Config::load("config.example.toml");
+        let cfg = Config::load("config.example.toml").unwrap();
         let k = cfg.find_key("sk-gw-test-abc123").unwrap();
         let anthropic_allowed = k.allows("anthropic");
         assert!(anthropic_allowed);
@@ -191,12 +201,24 @@ mod tests {
 
     #[test]
     fn test_redact_key() {
-        let cfg = Config::load("config.example.toml");
+        let cfg = Config::load("config.example.toml").unwrap();
         let k = cfg.find_key("sk-gw-test-abc123").unwrap();
 
         let out = format!("{:?}", k); // the exact text println!("{:?}", k) would print
 
         assert!(!out.contains("sk-gw-test-abc123")); // full key NOT in there
         assert!(out.contains("sk-gw-")); // redacted form IS in there
+    }
+
+    #[test]
+    fn bad_toml_is_parse_error() {
+        let result = Config::from_toml("this is not = = toml");
+        assert!(matches!(result, Err(ConfigError::Parse(_))));
+    }
+
+    #[test]
+    fn missing_file_is_read_error() {
+        let result = Config::load("does-not-exist.toml");
+        assert!(matches!(result, Err(ConfigError::Read(_))));
     }
 }
