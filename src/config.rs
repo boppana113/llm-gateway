@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+use crate::error::GatewayError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -101,6 +102,17 @@ impl Config {
     pub fn project_for(&self, key: &ApiKey) -> Option<&Project> {
         self.projects.iter().find(|p| p.id == key.project_id)
     }
+
+    pub fn authorize(&self, key: &str, provider: &str) -> Result<&ApiKey, GatewayError> {
+        let k = self.find_key(key).ok_or(GatewayError::UnknownKey)?;
+        self.project_for(k).ok_or(GatewayError::MissingProject {
+            project: k.project_id,
+        })?;
+        k.allows(provider).ok_or(GatewayError::ProviderNotAllowed {
+            provider: provider.to_string(),
+        })?;
+        Ok(k)
+    }
 }
 
 impl ApiKey {
@@ -112,6 +124,40 @@ impl ApiKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn auth_fails_on_unknown_key() {
+        let cfg = Config::load("config.example.toml").unwrap();
+        assert!(matches!(
+            cfg.authorize("abc", "anthropic"),
+            Err(GatewayError::UnknownKey)
+        ));
+    }
+
+    #[test]
+    fn provider_not_allowed() {
+        let cfg: Config = Config::load("config.example.toml").unwrap();
+        assert!(matches!(
+            cfg.authorize("sk-gw-test-abc123", "openai"),
+            Err(GatewayError::ProviderNotAllowed { provider }) if provider == "openai"
+        ));
+    }
+
+    #[test]
+    fn authorize_ok_returns_key() {
+        let cfg = Config::load("config.example.toml").unwrap();
+        let k = cfg.authorize("sk-gw-test-abc123", "anthropic").unwrap();
+        assert_eq!(k.id, 0);
+    }
+
+    #[test]
+    fn error_message_never_contains_key() {
+        let cfg = Config::load("config.example.toml").unwrap();
+        let secret = "sk-gw-secret-xyz";
+        let err = cfg.authorize(secret, "anthropic").unwrap_err();
+        assert!(!format!("{err}").contains(secret));
+        assert!(!format!("{err:?}").contains(secret));
+    }
+
     #[test]
     fn builds_by_hand() {
         /* build a Config with 1 of each; assert api_keys.len() == 1 */

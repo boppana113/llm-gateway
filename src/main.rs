@@ -1,4 +1,5 @@
 mod config;
+mod error;
 mod sse;
 use anyhow::Context;
 use config::Config;
