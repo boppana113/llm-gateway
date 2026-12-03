@@ -53,6 +53,17 @@ enum ProviderId {
     GoogleVertex,
 }
 
+impl ProviderId {
+    pub fn auth_header(&self, secret: &str) -> (&'static str, String) {
+        match self {
+            Self::Anthropic => ("x-api-key", secret.to_string()),
+            Self::Openai | Self::Groq | Self::GoogleVertex => {
+                ("authorization", format!("Bearer {secret}"))
+            }
+        }
+    }
+}
+
 #[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct ProviderConfig {
@@ -220,5 +231,32 @@ mod tests {
     fn missing_file_is_read_error() {
         let result = Config::load("does-not-exist.toml");
         assert!(matches!(result, Err(ConfigError::Read(_))));
+    }
+
+    #[test]
+    fn auth_by_provider() {
+        // Anthropic
+        assert_eq!(
+            ProviderId::Anthropic.auth_header("k"),
+            ("x-api-key", "k".to_string())
+        );
+
+        //Openai
+        assert_eq!(
+            ProviderId::Openai.auth_header("k"),
+            ("authorization", "Bearer k".to_string())
+        );
+
+        //Groq
+        assert_eq!(
+            ProviderId::Groq.auth_header("k"),
+            ("authorization", "Bearer k".to_string())
+        );
+
+        //GoogleVertex
+        assert_eq!(
+            ProviderId::GoogleVertex.auth_header("k"),
+            ("authorization", "Bearer k".to_string())
+        );
     }
 }
