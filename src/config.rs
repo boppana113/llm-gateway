@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     #[error("can't read config file")]
