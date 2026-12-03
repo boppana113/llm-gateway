@@ -6,6 +6,12 @@ pub struct Usage {
     output_tokens: u32,
 }
 
+#[derive(Debug, PartialEq, Default)]
+pub struct Totals {
+    pub input_tokens: u32,
+    pub output_tokens: u32,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct Message {
     usage: Usage,
@@ -42,6 +48,28 @@ pub fn parse_line(line: &str) -> Result<Option<Event>, serde_json::Error> {
     let event: Event = serde_json::from_str(json)?;
 
     Ok(Some(event))
+}
+
+pub fn usage(stream: &str) -> Result<Totals, serde_json::Error> {
+    let mut total = Totals::default();
+    for line in stream.lines() {
+        let Some(e) = parse_line(line)? else {
+            continue;
+        };
+        match e {
+            Event::MessageStart { message } => {
+                total.input_tokens = message.usage.input_tokens.unwrap_or(0);
+            }
+            Event::MessageDelta { usage } => {
+                if let Some(n) = usage.input_tokens {
+                    total.input_tokens = n;
+                }
+                total.output_tokens = usage.output_tokens;
+            }
+            _ => {}
+        }
+    }
+    Ok(total)
 }
 
 #[cfg(test)]
@@ -104,5 +132,17 @@ mod tests {
     #[test]
     fn bad_json_is_err() {
         assert!(matches!(parse_line(r#"data: garbage"#), Err(_)));
+    }
+
+    #[test]
+    fn fixture_stream_total() {
+        let stream = include_str!("../tests/fixtures/anthropic_stream.txt");
+        assert_eq!(
+            usage(stream).unwrap(),
+            Totals {
+                input_tokens: 25,
+                output_tokens: 12
+            }
+        );
     }
 }
