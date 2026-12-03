@@ -19,11 +19,29 @@ pub struct TextDelta {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
-    MessageStart { message: Message },
-    ContentBlockDelta { delta: TextDelta },
-    MessageDelta { usage: Usage },
+    MessageStart {
+        message: Message,
+    },
+    ContentBlockDelta {
+        delta: TextDelta,
+    },
+    MessageDelta {
+        usage: Usage,
+    },
     MessageStop,
     Ping,
+    #[serde(other)]
+    Other,
+}
+
+pub fn parse_line(line: &str) -> Result<Option<Event>, serde_json::Error> {
+    let Some(json) = line.strip_prefix("data: ") else {
+        return Ok(None);
+    };
+
+    let event: Event = serde_json::from_str(json)?;
+
+    Ok(Some(event))
 }
 
 #[cfg(test)]
@@ -31,13 +49,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_serde_json() {
+    fn message_stop_parses() {
         let e: Event = serde_json::from_str(r#"{"type":"message_stop"}"#).unwrap();
         assert!(matches!(e, Event::MessageStop));
     }
 
     #[test]
-    fn test_event_content_block_delta_deserialize() {
+    fn event_content_block_delta_deserialize() {
         let e = serde_json::from_str(r#"{"type":"content_block_delta","delta":{"text":"Hi"}}"#)
             .unwrap();
 
@@ -48,7 +66,7 @@ mod tests {
     }
 
     #[test]
-    fn test_message_start_deserialize() {
+    fn message_start_deserialize() {
         let e =
             serde_json::from_str(r#"{"type":"message_start","message":{"usage":{"input_tokens":10, "output_tokens":10}}}"#).unwrap();
 
@@ -57,5 +75,34 @@ mod tests {
         };
         assert_eq!(message.usage.input_tokens, Some(10));
         assert_eq!(message.usage.output_tokens, 10);
+    }
+
+    #[test]
+    fn event_line_is_none() {
+        assert!(matches!(parse_line("event: ping"), Ok(None)));
+    }
+    #[test]
+    fn blank_line_is_none() {
+        assert!(matches!(parse_line(""), Ok(None)));
+    }
+    #[test]
+    fn data_line_parses_event() {
+        assert!(matches!(
+            parse_line(r#"data: {"type":"ping"}"#),
+            Ok(Some(Event::Ping))
+        ));
+    }
+
+    #[test]
+    fn unknown_type_is_other() {
+        assert!(matches!(
+            parse_line(r#"data: {"type":"content_block_stop"}"#),
+            Ok(Some(Event::Other))
+        ));
+    }
+
+    #[test]
+    fn bad_json_is_err() {
+        assert!(matches!(parse_line(r#"data: garbage"#), Err(_)));
     }
 }
