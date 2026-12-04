@@ -56,6 +56,7 @@ enum ProviderId {
 }
 
 impl ProviderId {
+    #[allow(dead_code)]
     pub fn auth_header(&self, secret: &str) -> (&'static str, String) {
         match self {
             Self::Anthropic => ("x-api-key", secret.to_string()),

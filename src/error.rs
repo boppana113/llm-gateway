@@ -6,6 +6,7 @@ pub enum GatewayError {
     ProviderNotAllowed { provider: String },
     #[error("key points at missing project {project}")]
     MissingProject { project: u32 },
+    #[allow(dead_code)]
     #[error("upstream service failure")]
     Upstream { message: String },
 }
