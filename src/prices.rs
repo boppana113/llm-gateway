@@ -1,6 +1,6 @@
 use crate::sse::Usage;
 use serde::Deserialize;
-use std::{collections::HashMap, vec};
+use std::collections::HashMap;
 
 #[derive(Debug, Deserialize)]
 pub struct ModelPrice {
@@ -38,7 +38,7 @@ pub fn cost(prices: &HashMap<String, ModelPrice>, model: &str, usage: &Usage) ->
 }
 
 pub fn read_log(text: &str) -> Result<Vec<UsageRecord>, serde_json::Error> {
-    text.lines().map(|s| serde_json::from_str(s)).collect()
+    text.lines().map(serde_json::from_str).collect()
 }
 
 pub fn daily_totals(
@@ -57,19 +57,8 @@ pub fn daily_totals(
     daily_usage
 }
 
-// Same as daily_totals, written as a fold. Keep whichever reads better.
-pub fn daily_totals_fold(
-    records: &[UsageRecord],
-    prices: &HashMap<String, ModelPrice>,
-) -> HashMap<(String, String), f64> {
-    records.iter().fold(HashMap::new(), |mut acc, record| {
-        let cost = cost(prices, &record.model, &record.usage).unwrap_or(0.0);
-        *acc.entry((record.project.clone(), record.day.clone()))
-            .or_insert(0.0) += cost;
-        acc
-    })
-}
-
+// Not called from main yet; the `cost --by` flag will use it.
+#[allow(dead_code)]
 pub fn totals_by<F>(
     records: &[UsageRecord],
     prices: &HashMap<String, ModelPrice>,
@@ -90,8 +79,6 @@ where
 
 #[cfg(test)]
 mod tests {
-
-    use std::fs::read;
 
     use super::*;
 
@@ -145,18 +132,6 @@ mod tests {
         assert_eq!(totals.get(&key("selfstudy", "2026-12-05")), Some(&5.0));
         assert_eq!(totals.get(&key("gateway", "2026-12-05")), Some(&2.0));
         assert_eq!(totals.get(&key("selfstudy", "2026-12-06")), Some(&2.0));
-    }
-
-    #[test]
-    fn fold_matches_loop() {
-        let text = std::fs::read_to_string("tests/fixtures/usage_log.jsonl").unwrap();
-        let records = read_log(&text).unwrap();
-        let prices = load_prices("tests/fixtures/prices.json").unwrap();
-
-        assert_eq!(
-            daily_totals_fold(&records, &prices),
-            daily_totals(&records, &prices)
-        );
     }
 
     #[test]

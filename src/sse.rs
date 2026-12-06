@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn bad_json_is_err() {
-        assert!(matches!(parse_line(r#"data: garbage"#), Err(_)));
+        assert!(parse_line(r#"data: garbage"#).is_err());
     }
 
     #[test]

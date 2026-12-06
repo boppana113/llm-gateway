@@ -24,7 +24,7 @@ impl FromStr for SubCommand {
     }
 }
 
-fn check_cmd(args: &Vec<String>) -> anyhow::Result<()> {
+fn check_cmd(args: &[String]) -> anyhow::Result<()> {
     if args.len() != 5 || args[1] != "check" {
         eprintln!("usage: llm-gateway check <config.toml> <api-key> <provider>");
         std::process::exit(2);
@@ -47,7 +47,7 @@ fn check_cmd(args: &Vec<String>) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn cost_cmd(args: &Vec<String>) -> anyhow::Result<()> {
+fn cost_cmd(args: &[String]) -> anyhow::Result<()> {
     if args.len() != 4 || args[1] != "cost" {
         eprintln!("usage: llm-gateway  cost <usage_log.jsonl> <prices.json>");
         std::process::exit(2);
