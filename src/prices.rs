@@ -57,6 +57,19 @@ pub fn daily_totals(
     daily_usage
 }
 
+// Same as daily_totals, written as a fold. Keep whichever reads better.
+pub fn daily_totals_fold(
+    records: &[UsageRecord],
+    prices: &HashMap<String, ModelPrice>,
+) -> HashMap<(String, String), f64> {
+    records.iter().fold(HashMap::new(), |mut acc, record| {
+        let cost = cost(prices, &record.model, &record.usage).unwrap_or(0.0);
+        *acc.entry((record.project.clone(), record.day.clone()))
+            .or_insert(0.0) += cost;
+        acc
+    })
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -114,5 +127,17 @@ mod tests {
         assert_eq!(totals.get(&key("selfstudy", "2026-12-05")), Some(&5.0));
         assert_eq!(totals.get(&key("gateway", "2026-12-05")), Some(&2.0));
         assert_eq!(totals.get(&key("selfstudy", "2026-12-06")), Some(&2.0));
+    }
+
+    #[test]
+    fn fold_matches_loop() {
+        let text = std::fs::read_to_string("tests/fixtures/usage_log.jsonl").unwrap();
+        let records = read_log(&text).unwrap();
+        let prices = load_prices("tests/fixtures/prices.json").unwrap();
+
+        assert_eq!(
+            daily_totals_fold(&records, &prices),
+            daily_totals(&records, &prices)
+        );
     }
 }
