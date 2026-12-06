@@ -41,6 +41,22 @@ pub fn read_log(text: &str) -> Result<Vec<UsageRecord>, serde_json::Error> {
     text.lines().map(|s| serde_json::from_str(s)).collect()
 }
 
+pub fn daily_totals(
+    records: &[UsageRecord],
+    prices: &HashMap<String, ModelPrice>,
+) -> HashMap<(String, String), f64> {
+    // The key is (project, day). Use the entry API, as in Part 1.
+    let mut daily_usage: HashMap<(String, String), f64> = HashMap::new();
+    for record in records {
+        let cost = cost(prices, &record.model, &record.usage).unwrap_or(0.0);
+
+        *daily_usage
+            .entry((record.project.clone(), record.day.clone()))
+            .or_insert(0.0) += cost;
+    }
+    daily_usage
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -83,5 +99,20 @@ mod tests {
     fn load_usage_log_bad() {
         let text = std::fs::read_to_string("tests/fixtures/usage_log_bad.jsonl").unwrap();
         assert!(read_log(&text).is_err());
+    }
+
+    #[test]
+    fn load_usage_log_sonnet() {
+        let text = std::fs::read_to_string("tests/fixtures/usage_log.jsonl").unwrap();
+        let records = read_log(&text).unwrap();
+        let prices = load_prices("tests/fixtures/prices.json").unwrap();
+
+        let totals = daily_totals(&records, &prices);
+        let key = |project: &str, day: &str| (project.to_string(), day.to_string());
+
+        assert_eq!(totals.len(), 3);
+        assert_eq!(totals.get(&key("selfstudy", "2026-12-05")), Some(&5.0));
+        assert_eq!(totals.get(&key("gateway", "2026-12-05")), Some(&2.0));
+        assert_eq!(totals.get(&key("selfstudy", "2026-12-06")), Some(&2.0));
     }
 }
