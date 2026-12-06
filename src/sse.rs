@@ -2,8 +2,8 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
 pub struct Usage {
-    input_tokens: Option<u32>,
-    output_tokens: u32,
+    pub input_tokens: Option<u32>,
+    pub output_tokens: u32,
 }
 
 #[derive(Debug, PartialEq, Default)]

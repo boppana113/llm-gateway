@@ -1,5 +1,6 @@
 mod config;
 mod error;
+mod prices;
 #[allow(dead_code)]
 mod sse;
 use anyhow::Context;
