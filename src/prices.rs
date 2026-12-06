@@ -70,6 +70,24 @@ pub fn daily_totals_fold(
     })
 }
 
+pub fn totals_by<F>(
+    records: &[UsageRecord],
+    prices: &HashMap<String, ModelPrice>,
+    key: F,
+) -> HashMap<String, f64>
+where
+    F: Fn(&UsageRecord) -> String,
+{
+    let mut totals: HashMap<String, f64> = HashMap::new();
+    for record in records {
+        let k = key(record);
+        let cost = cost(prices, &record.model, &record.usage).unwrap_or(0.0);
+
+        *totals.entry(k).or_insert(0.0) += cost;
+    }
+    totals
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -139,5 +157,22 @@ mod tests {
             daily_totals_fold(&records, &prices),
             daily_totals(&records, &prices)
         );
+    }
+
+    #[test]
+    fn totals_by_model_and_project() {
+        let text = std::fs::read_to_string("tests/fixtures/usage_log.jsonl").unwrap();
+        let records = read_log(&text).unwrap();
+        let prices = load_prices("tests/fixtures/prices.json").unwrap();
+
+        let by_model = totals_by(&records, &prices, |r| r.model.clone());
+        assert_eq!(by_model.len(), 2);
+        assert_eq!(by_model.get("claude-sonnet-4.5"), Some(&6.0));
+        assert_eq!(by_model.get("claude-opus-4.5"), Some(&3.0));
+
+        let by_project = totals_by(&records, &prices, |r| r.project.clone());
+        assert_eq!(by_project.len(), 2);
+        assert_eq!(by_project.get("selfstudy"), Some(&7.0));
+        assert_eq!(by_project.get("gateway"), Some(&2.0));
     }
 }
