@@ -1,0 +1,4 @@
+{"project":"selfstudy","model":"claude-sonnet-4.5","day":"2026-12-05","usage":{"input_tokens":1000000,"output_tokens":200000}}
+{"project":"selfstudy","model":"claude-opus-4.5","day":"2026-12-05","usage":{"input_tokens":500000,"output_tokens":100000}}
+{"project":"gateway","model":"claude-sonnet-4.5","day":"2026-12-05","usage":{"input_tokens":2000000,"output_tokens":0}}
+{"project":"selfstudy","model":"claude-sonnet-4.5","day":"2026-12-06","usage":{"output_tokens":400000}}

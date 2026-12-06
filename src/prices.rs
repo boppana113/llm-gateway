@@ -1,11 +1,19 @@
 use crate::sse::Usage;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::{collections::HashMap, vec};
 
 #[derive(Debug, Deserialize)]
 pub struct ModelPrice {
     input_mtok: f64,
     output_mtok: f64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UsageRecord {
+    project: String,
+    model: String,
+    day: String,
+    usage: Usage,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -28,8 +36,15 @@ pub fn cost(prices: &HashMap<String, ModelPrice>, model: &str, usage: &Usage) ->
         / 1_000_000.0;
     Some(result)
 }
+
+pub fn read_log(text: &str) -> Result<Vec<UsageRecord>, serde_json::Error> {
+    text.lines().map(|s| serde_json::from_str(s)).collect()
+}
+
 #[cfg(test)]
 mod tests {
+
+    use std::fs::read;
 
     use super::*;
 
@@ -55,5 +70,18 @@ mod tests {
         let model = "fake-model-9.9";
         let prices = load_prices("tests/fixtures/prices.json").unwrap();
         assert_eq!(cost(&prices, model, &usage), None);
+    }
+
+    #[test]
+    fn load_usage_log() {
+        let text = std::fs::read_to_string("tests/fixtures/usage_log.jsonl").unwrap();
+        let result = read_log(&text).unwrap();
+        assert_eq!(result.len(), 4);
+    }
+
+    #[test]
+    fn load_usage_log_bad() {
+        let text = std::fs::read_to_string("tests/fixtures/usage_log_bad.jsonl").unwrap();
+        assert!(read_log(&text).is_err());
     }
 }
