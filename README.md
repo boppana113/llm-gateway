@@ -4,7 +4,7 @@ A local LLM gateway in Rust. Claude Code and Pydantic AI scripts send their traf
 
 The curriculum, progress and notes live in `~/selfstudy/rust/` (`curriculum.md`, `progress.md`). This file lists only the references.
 
-**Current task:** [Stage 1: gateway config and `find_key`](docs/stage-1-config.md)
+**Current task:** Stage 3 `iterators-closures`, step 2: read the JSONL usage log (`read_log`). Step 1 (`load_prices` + `cost`) is done. Guide: `~/selfstudy/rust/journey/03-iterators-closures.md`, Part 9.
 
 ## The design source
 
