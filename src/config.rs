@@ -48,7 +48,7 @@ impl std::fmt::Debug for ApiKey {
 }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-enum ProviderId {
+pub(crate) enum ProviderId {
     Anthropic,
     Openai,
     Groq,
