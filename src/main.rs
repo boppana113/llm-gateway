@@ -1,8 +1,9 @@
 mod config;
 mod error;
+#[allow(dead_code)]
+mod policy;
 mod prices;
 mod provider;
-#[allow(dead_code)]
 mod sse;
 use anyhow::Context;
 use config::Config;
