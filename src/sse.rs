@@ -50,12 +50,14 @@ pub fn parse_line(line: &str) -> Result<Option<Event>, serde_json::Error> {
     Ok(Some(event))
 }
 
+pub fn events(stream: &str) -> impl Iterator<Item = Result<Event, serde_json::Error>> + '_ {
+    stream.lines().filter_map(|s| parse_line(s).transpose())
+}
+
 pub fn usage(stream: &str) -> Result<Totals, serde_json::Error> {
     let mut total = Totals::default();
-    for line in stream.lines() {
-        let Some(e) = parse_line(line)? else {
-            continue;
-        };
+    for e in events(stream) {
+        let e = e?;
         match e {
             Event::MessageStart { message } => {
                 total.input_tokens = message.usage.input_tokens.unwrap_or(0);
@@ -144,5 +146,11 @@ mod tests {
                 output_tokens: 12
             }
         );
+    }
+
+    #[test]
+    fn stream_events() {
+        let stream = include_str!("../tests/fixtures/anthropic_stream.txt");
+        assert_eq!(events(stream).count(), 4)
     }
 }
