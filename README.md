@@ -2,9 +2,29 @@
 
 A local LLM gateway in Rust. Claude Code and Pydantic AI scripts send their traffic through it. It mirrors the [Pydantic AI Gateway](https://github.com/pydantic/pydantic-ai-gateway) feature by feature.
 
-The curriculum, progress and notes live in `~/selfstudy/rust/` (`curriculum.md`, `progress.md`). This file lists only the references.
+The full curriculum, drill scores and session notes live in `~/selfstudy/rust/` (`curriculum.md`, `progress.md`, `sessions/`).
 
-**Current task:** Stage 3 `iterators-closures`, step 2: read the JSONL usage log (`read_log`). Step 1 (`load_prices` + `cost`) is done. Guide: `~/selfstudy/rust/journey/03-iterators-closures.md`, Part 9.
+## Progress
+
+**Now:** stage 4 `traits-generics` built (2026-12-13). Next: `/rs-drill` traits-generics, then stage 5 `lifetimes`.
+
+| # | Stage | Status | What's in this repo |
+|---|---|---|---|
+| 1 | `ownership` | ✅ built 2026-11-24 | `config.rs`: config types from TOML, `find_key`, `project_for`, `allows`, redacted `Debug`; `check` CLI |
+| 2 | `enums-errors` | ✅ built 2026-12-03 | `error.rs`: `ConfigError` (thiserror), `GatewayError` → HTTP status, `authorize`; `ProviderId::auth_header`; `sse.rs`: `Event` enum, `parse_line`, `usage` |
+| 3 | `iterators-closures` | ✅ built 2026-12-06 | `prices.rs`: `load_prices`, `cost`, `read_log` (JSONL), `daily_totals`, `totals_by`; `cost` subcommand |
+| 4 | `traits-generics` | ✅ built 2026-12-13 | `provider.rs`: `Provider` trait + `provider_for` → `Box<dyn Provider>`; `policy.rs`: `Policy` trait, `ModelAllowList`, `DailyCostLimit`, `run_policies`; `sse::events` iterator; `Display for Totals` |
+| 5 | `lifetimes` | ⏭ next | zero-copy `Event<'a>`; `Cow` redaction |
+| 6 | `smart-pointers` | — | LRU response cache (Rc/RefCell list, then arena) |
+| 7 | `threads-sync` | — | blocking proxy, token-bucket rate limiter, shared cost limits |
+| 8 | `async` | — | tokio + hyper; timeouts, retries, provider fallback |
+| 9 | `streaming-pin` | — | SSE pass-through with live usage tap |
+| 10 | `tower-middleware` | — | request pipeline as tower layers |
+| 11 | `production` | — | tracing + OTel GenAI spans; SQLite limits |
+| 12 | `pyo3` | — | cost/SSE parser exposed to Python |
+| 13 | `depth` | optional | — |
+
+**Open items:** `GatewayError::PolicyDenied` (403/429) stretch; `--by` flag for `totals_by`; provider/policy code is unused until the request path exists (stage 7).
 
 ## The design source
 
