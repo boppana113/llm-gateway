@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use std::fmt;
 
 #[derive(Debug, Deserialize)]
 pub struct Usage {
@@ -10,6 +11,12 @@ pub struct Usage {
 pub struct Totals {
     pub input_tokens: u32,
     pub output_tokens: u32,
+}
+
+impl fmt::Display for Totals {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "in={} out={}", self.input_tokens, self.output_tokens)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -152,5 +159,14 @@ mod tests {
     fn stream_events() {
         let stream = include_str!("../tests/fixtures/anthropic_stream.txt");
         assert_eq!(events(stream).count(), 4)
+    }
+
+    #[test]
+    fn totals_display() {
+        let t = Totals {
+            input_tokens: 25,
+            output_tokens: 12,
+        };
+        assert_eq!(t.to_string(), "in=25 out=12");
     }
 }
