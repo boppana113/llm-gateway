@@ -1,6 +1,34 @@
 # llm-gateway
 
-A local LLM gateway in Rust. Claude Code and Pydantic AI scripts send their traffic through it. It mirrors the [Pydantic AI Gateway](https://github.com/pydantic/pydantic-ai-gateway) feature by feature.
+A local LLM gateway in Rust, in progress. I'm building it in stages to learn Rust, using the [Pydantic AI Gateway](https://github.com/pydantic/pydantic-ai-gateway) as the design reference.
+
+**It doesn't forward requests yet.** Today it is a command-line tool that checks a gateway API key against a config file and adds up token costs from a usage log. The proxy comes in stage 7.
+
+## Try it
+
+You need a Rust toolchain. No provider API key is needed.
+
+Check whether a key may use a provider:
+
+```console
+$ cargo run -q -- check config.example.toml sk-gw-test-abc123 anthropic
+ok: key #0 -> project cpb
+
+$ cargo run -q -- check config.example.toml wrong anthropic
+401 key not found
+```
+
+Total the cost per project and day:
+
+```console
+$ cargo run -q -- cost tests/fixtures/usage_log.jsonl tests/fixtures/prices.json
+project    day             cost
+gateway    2026-12-05   $2.0000
+selfstudy  2026-12-05   $5.0000
+selfstudy  2026-12-06   $2.0000
+```
+
+The build prints dead-code warnings, because the provider and streaming code isn't connected until the proxy exists. Run the tests with `cargo test`.
 
 The full curriculum, drill scores and session notes live in `~/selfstudy/rust/` (`curriculum.md`, `progress.md`, `sessions/`).
 
@@ -76,9 +104,11 @@ gh api repos/pydantic/pydantic-ai-gateway/contents/<path> --jq .content | base64
 
 Links: [Rust Book](https://doc.rust-lang.org/book/) · [Rustlings](https://github.com/rust-lang/rustlings) · [Too Many Linked Lists](https://rust-unofficial.github.io/too-many-lists/) · [Rust Atomics and Locks](https://marabos.nl/atomics/) · `rustc --explain <code>` for any error code.
 
-## Hooking up traffic
+## Hooking up traffic (planned, from stage 7)
+
+None of this works yet. Once the proxy exists:
 
 - **Claude Code:** `ANTHROPIC_BASE_URL=http://127.0.0.1:<port>`. Unset it to go direct again. Check in stage 7 or 8 whether this works with your login type.
 - **Pydantic AI:** point the Anthropic provider's base URL at the gateway.
 
-The gateway listens on 127.0.0.1 only, and it never logs API keys or auth headers.
+The gateway will listen on 127.0.0.1 only and never log API keys or auth headers.
